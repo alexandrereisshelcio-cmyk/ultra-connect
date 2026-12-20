@@ -1,9 +1,10 @@
-﻿import { NextResponse } from "next/server";
+﻿
+import { NextResponse } from "next/server";
 
 export async function GET() {
   return NextResponse.json({
     status: "online",
-    message: "ULTRA CONNECT API está ativa!"
+    message: "ULTRA CONNECT AI está ativa!"
   });
 }
 
@@ -18,34 +19,58 @@ export async function POST(request: Request) {
       );
     }
 
-    const ollama = await fetch("http://127.0.0.1:11434/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "qwen2.5-coder:1.5b",
-        messages: [
-          {
-            role: "system",
-            content: "És a ULTRA CONNECT, uma IA especializada em programação, sites e tecnologia. Responde em português e fornece código completo quando solicitado."
-          },
-          { role: "user", content: prompt }
-        ],
-        stream: false
-      })
-    });
+    const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!ollama.ok) {
+    if (!apiKey) {
       return NextResponse.json(
-        { error: "Erro ao comunicar com o Ollama." },
+        { error: "Chave Gemini não configurada." },
+        { status: 500 }
+      );
+    }
+
+    const gemini = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          system_instruction: {
+            parts: [{
+              text: "És a ULTRA CONNECT, uma inteligência artificial independente, inteligente e especializada em programação, tecnologia, criação de sites e negócios digitais. Responde em português, com clareza, e fornece código completo quando solicitado."
+            }]
+          },
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: prompt }]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 2048
+          }
+        })
+      }
+    );
+
+    const data = await gemini.json();
+
+    if (!gemini.ok) {
+      console.error("Erro Gemini:", data);
+      return NextResponse.json(
+        { error: data.error?.message || "Erro ao comunicar com o Gemini." },
         { status: 502 }
       );
     }
 
-    const data = await ollama.json();
+    const response = data.candidates?.[0]?.content?.parts
+      ?.map((part: { text?: string }) => part.text || "")
+      .join("") || "Sem resposta da IA.";
 
-    return NextResponse.json({
-      response: data.message?.content || "Sem resposta da IA."
-    });
+    return NextResponse.json({ response });
 
   } catch (error) {
     console.error("Erro ULTRA CONNECT:", error);
@@ -56,3 +81,4 @@ export async function POST(request: Request) {
     );
   }
 }
+
