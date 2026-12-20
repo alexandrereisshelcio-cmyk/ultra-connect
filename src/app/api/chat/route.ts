@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     }
 
     const gemini = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
         headers: {
@@ -39,15 +39,13 @@ export async function POST(request: Request) {
         body: JSON.stringify({
           system_instruction: {
             parts: [{
-              text: "És a ULTRA CONNECT, uma inteligência artificial independente, inteligente e especializada em programação, tecnologia, criação de sites e negócios digitais. Responde em português, com clareza, e fornece código completo quando solicitado."
+              text: "És a ULTRA CONNECT, uma inteligência artificial especializada em programação, tecnologia, criação de sites e negócios digitais. Responde em português, com clareza, e fornece código completo quando solicitado."
             }]
           },
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: prompt }]
-            }
-          ],
+          contents: [{
+            role: "user",
+            parts: [{ text: prompt }]
+          }],
           generationConfig: {
             temperature: 0.7,
             maxOutputTokens: 2048
@@ -81,4 +79,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
