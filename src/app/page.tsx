@@ -7,6 +7,7 @@ export default function Home() {
   const [prompt, setPrompt] = useState("");
   const [response, setResponse] = useState("");
   const [loading, setLoading] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   async function create() {
@@ -14,6 +15,7 @@ export default function Home() {
 
     setLoading(true);
     setResponse("");
+    setPanelOpen(true);
 
     try {
       const res = await fetch("/api/chat", {
@@ -23,15 +25,23 @@ export default function Home() {
       });
 
       const text = await res.text();
+
       if (!text) throw new Error("O servidor não enviou resposta.");
 
       const data = JSON.parse(text);
-      if (!res.ok) throw new Error(data.error || "Erro na inteligência artificial.");
+
+      if (!res.ok) {
+        throw new Error(data.error || "Erro na inteligência artificial.");
+      }
 
       setResponse(data.response || "A ULTRA não devolveu uma resposta.");
       setPrompt("");
     } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Erro ao ligar à ULTRA.");
+      setResponse(
+        error instanceof Error
+          ? error.message
+          : "Erro ao ligar à ULTRA."
+      );
     } finally {
       setLoading(false);
     }
@@ -40,6 +50,7 @@ export default function Home() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
+
     if (!canvas || !ctx) return;
 
     let w = 0;
@@ -52,17 +63,27 @@ export default function Home() {
 
     const mouse = { x: 0, y: 0, last: 0 };
     const gaze = { x: 0, y: 0 };
-    const particles: { x: number; y: number; vx: number; vy: number }[] = [];
+
+    const particles: {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+    }[] = [];
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
       w = window.innerWidth;
       h = window.innerHeight;
+
       canvas!.width = w * dpr;
       canvas!.height = h * dpr;
+
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       particles.length = 0;
+
       for (let i = 0; i < 30; i++) {
         particles.push({
           x: Math.random() * w,
@@ -81,15 +102,20 @@ export default function Home() {
 
     function draw(now: number) {
       time += 0.012;
+
       ctx!.clearRect(0, 0, w, h);
 
       const cx = w / 2;
       const cy = h * 0.32;
       const r = Math.min(w, h) * 0.125;
 
-      const glow = ctx!.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.65);
+      const glow = ctx!.createRadialGradient(
+        cx, cy, 0, cx, cy, Math.max(w, h) * 0.65
+      );
+
       glow.addColorStop(0, "rgba(255,122,26,0.17)");
       glow.addColorStop(1, "rgba(0,0,0,0)");
+
       ctx!.fillStyle = glow;
       ctx!.fillRect(0, 0, w, h);
 
@@ -126,7 +152,9 @@ export default function Home() {
           const d = dx * dx + dy * dy;
 
           if (d < 9000) {
-            ctx!.strokeStyle = `rgba(255,122,26,${0.12 * (1 - d / 9000)})`;
+            ctx!.strokeStyle =
+              `rgba(255,122,26,${0.12 * (1 - d / 9000)})`;
+
             ctx!.beginPath();
             ctx!.moveTo(p.x, p.y);
             ctx!.lineTo(q.x, q.y);
@@ -171,7 +199,15 @@ export default function Home() {
         ctx!.setLineDash(i === 1 ? [4, 8] : [30, 12]);
         ctx!.strokeStyle = `rgba(255,122,26,${0.4 - i * 0.08})`;
         ctx!.lineWidth = 1.5;
-        ctx!.arc(0, 0, r * (1.8 + i * 0.25), time * (i % 2 ? -0.2 : 0.2), time * (i % 2 ? -0.2 : 0.2) + Math.PI * 1.65);
+
+        ctx!.arc(
+          0,
+          0,
+          r * (1.8 + i * 0.25),
+          time * (i % 2 ? -0.2 : 0.2),
+          time * (i % 2 ? -0.2 : 0.2) + Math.PI * 1.65
+        );
+
         ctx!.stroke();
       }
 
@@ -200,7 +236,10 @@ export default function Home() {
       const iy = gaze.y * r * 0.4;
       const iris = r * 0.75;
 
-      const ig = ctx!.createRadialGradient(ix, iy, iris * 0.1, ix, iy, iris);
+      const ig = ctx!.createRadialGradient(
+        ix, iy, iris * 0.1, ix, iy, iris
+      );
+
       ig.addColorStop(0, "#ffcc8a");
       ig.addColorStop(0.45, "#ff7a1a");
       ig.addColorStop(1, "#5a1600");
@@ -217,9 +256,16 @@ export default function Home() {
 
       for (let i = 0; i < 50; i++) {
         const a = (i / 50) * Math.PI * 2;
+
         ctx!.beginPath();
-        ctx!.moveTo(Math.cos(a) * iris * 0.35, Math.sin(a) * iris * 0.35);
-        ctx!.lineTo(Math.cos(a) * iris * 0.85, Math.sin(a) * iris * 0.85);
+        ctx!.moveTo(
+          Math.cos(a) * iris * 0.35,
+          Math.sin(a) * iris * 0.35
+        );
+        ctx!.lineTo(
+          Math.cos(a) * iris * 0.85,
+          Math.sin(a) * iris * 0.85
+        );
         ctx!.stroke();
       }
 
@@ -232,7 +278,13 @@ export default function Home() {
 
       ctx!.fillStyle = "white";
       ctx!.beginPath();
-      ctx!.arc(ix - iris * 0.2, iy - iris * 0.22, iris * 0.07, 0, Math.PI * 2);
+      ctx!.arc(
+        ix - iris * 0.2,
+        iy - iris * 0.22,
+        iris * 0.07,
+        0,
+        Math.PI * 2
+      );
       ctx!.fill();
 
       ctx!.restore();
@@ -241,6 +293,7 @@ export default function Home() {
       ctx!.shadowBlur = 22;
       ctx!.strokeStyle = "#ff7a1a";
       ctx!.lineWidth = 2;
+
       almond();
       ctx!.stroke();
 
@@ -250,8 +303,10 @@ export default function Home() {
     }
 
     resize();
+
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", move);
+
     frame = requestAnimationFrame(draw);
 
     return () => {
@@ -264,6 +319,7 @@ export default function Home() {
   return (
     <main className="min-h-screen relative flex flex-col overflow-hidden bg-[#050403] text-white">
 
+      {/* FUNDO ANIMADO */}
       <canvas
         ref={canvasRef}
         className="fixed inset-0 w-full h-full pointer-events-none"
@@ -271,15 +327,27 @@ export default function Home() {
 
       <div className="fixed inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-black/70" />
 
-      <header className="relative z-10 pt-6 text-center shrink-0">
+      {/* CABEÇALHO */}
+      <header className="relative z-20 pt-6 text-center shrink-0">
         <h1 className="text-2xl font-black tracking-[0.18em]">
           ULTRA <span className="text-orange-500">CONNECT.</span>
         </h1>
+
         <p className="text-[9px] tracking-[0.4em] text-orange-200/50 mt-1">
           ARTIFICIAL INTELLIGENCE
         </p>
+
+        {response && !panelOpen && (
+          <button
+            onClick={() => setPanelOpen(true)}
+            className="absolute right-4 top-7 rounded-full border border-orange-500/40 bg-orange-500/10 px-4 py-2 text-xs text-orange-300 hover:bg-orange-500/20 transition"
+          >
+            Ver resposta ↗
+          </button>
+        )}
       </header>
 
+      {/* ÁREA PRINCIPAL */}
       <section className="relative z-10 flex-1 flex flex-col items-center min-h-0 w-full max-w-4xl mx-auto px-4 pt-5 pb-3">
 
         {!response && !loading && (
@@ -295,25 +363,91 @@ export default function Home() {
           </div>
         )}
 
-        {(loading || response) && (
-          <div className="w-full max-w-3xl my-auto max-h-[55vh] overflow-y-auto rounded-2xl border border-orange-500/20 bg-[#0c0806]/85 p-5 backdrop-blur-xl">
-            <p className="text-orange-500 font-bold text-xs tracking-widest mb-4">
-              ULTRA CONNECT AI
-            </p>
+        {/* PAINEL LATERAL DE RESPOSTAS */}
+        <aside
+          aria-label="Painel de respostas da ULTRA"
+          className={`
+            fixed z-10
+            right-3 md:right-6
+            top-[42vh] md:top-24
+            bottom-[125px]
+            w-[calc(100%-24px)] md:w-[min(520px,46vw)]
+            rounded-2xl
+            border border-orange-500/30
+            bg-[#0c0806]/65
+            backdrop-blur-md
+            shadow-[0_0_45px_rgba(255,100,0,0.12)]
+            flex flex-col
+            transition-all duration-500 ease-out
+            ${
+              panelOpen
+                ? "translate-x-0 opacity-100"
+                : "translate-x-[110%] opacity-0 pointer-events-none"
+            }
+          `}
+        >
+          {/* CABEÇALHO DO PAINEL */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-orange-500/20 shrink-0">
+            <div>
+              <p className="text-orange-400 font-bold text-xs tracking-widest">
+                ULTRA CONNECT AI
+              </p>
+
+              <p className="text-[10px] text-gray-500 mt-1">
+                {loading ? "A processar o teu pedido" : "Painel de resposta"}
+              </p>
+            </div>
+
+            <button
+              onClick={() => setPanelOpen(false)}
+              aria-label="Fechar painel"
+              className="h-8 w-8 rounded-full border border-white/10 text-gray-400 hover:text-white hover:border-orange-500/50 transition"
+            >
+              ×
+            </button>
+          </div>
+
+          {/* CONTEÚDO DA RESPOSTA */}
+          <div className="flex-1 min-h-0 overflow-y-auto p-5">
 
             {loading ? (
-              <p className="text-orange-300 animate-pulse">
-                A ULTRA está a pensar...
-              </p>
+              <div className="flex flex-col gap-4 py-6">
+                <div className="flex items-center gap-3">
+                  <span className="h-3 w-3 rounded-full bg-orange-500 animate-ping" />
+
+                  <p className="text-orange-300 text-sm animate-pulse">
+                    A ULTRA está a analisar o teu pedido...
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="h-2 rounded-full bg-orange-500/10 animate-pulse w-full" />
+                  <div className="h-2 rounded-full bg-orange-500/10 animate-pulse w-4/5" />
+                  <div className="h-2 rounded-full bg-orange-500/10 animate-pulse w-3/5" />
+                </div>
+
+                <p className="text-xs text-gray-500">
+                  A preparar uma resposta para ti. Aguarda um momento.
+                </p>
+              </div>
             ) : (
               <pre className="whitespace-pre-wrap break-words font-sans text-gray-200 leading-7 text-sm">
                 {response}
               </pre>
             )}
-          </div>
-        )}
 
-        <div className="w-full max-w-3xl mt-auto shrink-0">
+          </div>
+
+          {/* RODAPÉ DO PAINEL */}
+          <div className="border-t border-white/10 px-5 py-3 shrink-0">
+            <p className="text-[9px] text-gray-500 text-center">
+              ULTRA CONNECT · INTELLIGENCE SYSTEM
+            </p>
+          </div>
+        </aside>
+
+        {/* CAIXA DE MENSAGEM */}
+        <div className="w-full max-w-3xl mt-auto shrink-0 relative z-20">
           <div className="rounded-[24px] border border-orange-500/30 bg-[#17110e]/95 shadow-[0_0_35px_rgba(255,100,0,0.12)] backdrop-blur-xl p-3">
 
             <textarea
@@ -352,7 +486,8 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="relative z-10 text-center pb-3 text-gray-600 text-[9px] tracking-[0.25em] shrink-0">
+      {/* RODAPÉ */}
+      <footer className="relative z-20 text-center pb-3 text-gray-600 text-[9px] tracking-[0.25em] shrink-0">
         ULTRA CONNECT © 2026
       </footer>
     </main>
